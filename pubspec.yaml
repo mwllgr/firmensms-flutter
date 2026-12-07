@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.2.0
-  cupertino_icons: ^1.0.9
+  cupertino_icons: ^2.0.0
   flutter_form_builder: ^11.0.0
   form_builder_validators: ^11.3.0
   flutter_native_contact_picker: ^0.0.12
