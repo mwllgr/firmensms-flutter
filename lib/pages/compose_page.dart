@@ -63,11 +63,27 @@ class _ComposePageState extends State<ComposePage> {
   bool _hasCredentials = true;
   bool _showAdvanced = false;
   bool _autoSend = false;
+  String? _defaultSenderId;
 
   @override
   void initState() {
     super.initState();
     _checkCredentials();
+    _loadDefaultSenderId();
+  }
+
+  Future<void> _loadDefaultSenderId() async {
+    final previous = _defaultSenderId;
+    final senderId = await _senderIds.loadDefault();
+    if (!mounted) {
+      return;
+    }
+    _defaultSenderId = senderId;
+    final field = _formKey.currentState?.fields[_senderField];
+    final current = (field?.value as String?) ?? '';
+    if (current.isEmpty || current == previous) {
+      field?.didChange(senderId ?? '');
+    }
   }
 
   Future<void> _checkCredentials() async {
@@ -103,10 +119,13 @@ class _ComposePageState extends State<ComposePage> {
   }
 
   Future<void> _openSettings() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (context) => const SettingsPage()));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SettingsPage(senderIds: _senderIds),
+      ),
+    );
     await _checkCredentials();
+    await _loadDefaultSenderId();
   }
 
   Future<void> _openHistory() async {
@@ -165,6 +184,9 @@ class _ComposePageState extends State<ComposePage> {
 
   void _reset() {
     _formKey.currentState?.reset();
+    _formKey.currentState?.fields[_senderField]?.didChange(
+      _defaultSenderId ?? '',
+    );
     setState(() => _autoSend = false);
     FocusManager.instance.primaryFocus?.unfocus();
   }
@@ -270,7 +292,6 @@ class _ComposePageState extends State<ComposePage> {
               child: SingleChildScrollView(
                 child: FormBuilder(
                   key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -358,6 +379,7 @@ class _ComposePageState extends State<ComposePage> {
                         padding: const EdgeInsets.all(15),
                         child: FormBuilderTextField(
                           name: _textField,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
                           maxLength: 1000,
                           maxLines: 6,
                           decoration: const InputDecoration(
@@ -429,6 +451,8 @@ class _ComposePageState extends State<ComposePage> {
                             children: [
                               FormBuilderTextField(
                                 name: _countField,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
                                 initialValue: '1',
                                 keyboardType: TextInputType.number,
                                 decoration: const InputDecoration(
@@ -475,6 +499,8 @@ class _ComposePageState extends State<ComposePage> {
                                 const SizedBox(height: 15),
                                 FormBuilderTextField(
                                   name: _intervalField,
+                                  autovalidateMode:
+                                      AutovalidateMode.onUserInteraction,
                                   initialValue: '60',
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(

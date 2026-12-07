@@ -6,6 +6,7 @@ Future<String?> showTextPromptDialog(
   required String hintText,
   String initialValue = '',
   bool obscureText = false,
+  int? maxLength,
 }) {
   return showDialog<String>(
     context: context,
@@ -14,6 +15,7 @@ Future<String?> showTextPromptDialog(
       hintText: hintText,
       initialValue: initialValue,
       obscureText: obscureText,
+      maxLength: maxLength,
     ),
   );
 }
@@ -25,12 +27,14 @@ class TextPromptDialog extends StatefulWidget {
     required this.hintText,
     this.initialValue = '',
     this.obscureText = false,
+    this.maxLength,
   });
 
   final String title;
   final String hintText;
   final String initialValue;
   final bool obscureText;
+  final int? maxLength;
 
   @override
   State<TextPromptDialog> createState() => _TextPromptDialogState();
@@ -64,6 +68,7 @@ class _TextPromptDialogState extends State<TextPromptDialog> {
           controller: _controller,
           autofocus: true,
           obscureText: widget.obscureText,
+          maxLength: widget.maxLength,
           autocorrect: !widget.obscureText,
           enableSuggestions: !widget.obscureText,
           decoration: InputDecoration(hintText: widget.hintText),

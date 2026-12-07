@@ -1,8 +1,35 @@
 import 'package:firmensms/main.dart';
+import 'package:firmensms/services/sender_id_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  testWidgets('typing a recipient keeps focus and shows no message error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SmsApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+
+    final recipient = find.widgetWithText(TextField, 'Empfänger');
+    await tester.enterText(recipient, '0664');
+    await tester.pumpAndSettle();
+    await tester.enterText(recipient, '0664 12');
+    await tester.pumpAndSettle();
+
+    final editable = tester.widget<EditableText>(
+      find.descendant(of: recipient, matching: find.byType(EditableText)),
+    );
+    expect(editable.focusNode.hasFocus, isTrue);
+    expect(find.text('Feld darf nicht leer sein'), findsNothing);
+  });
+
   testWidgets('shows the compose form', (tester) async {
     await tester.pumpWidget(const SmsApp(showOnboarding: false));
 
@@ -78,5 +105,22 @@ void main() {
     expect(find.textContaining('Empfänger (2):'), findsOneWidget);
     expect(find.textContaining('00491701234567'), findsOneWidget);
     expect(find.textContaining('SMS gesamt: 2'), findsOneWidget);
+  });
+
+  testWidgets('prefills the default sender id and restores it on reset', (
+    tester,
+  ) async {
+    await SenderIdStore().setDefault(SenderIdStore.firmensmsDefault);
+    await tester.pumpWidget(const SmsApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+
+    final sender = find.widgetWithText(TextField, 'Absenderkennung');
+    expect(tester.widget<TextField>(sender).controller?.text, 'firmensms1');
+
+    await tester.enterText(sender, 'Andere');
+    await tester.tap(find.widgetWithText(FilledButton, 'Zurücksetzen'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(sender).controller?.text, 'firmensms1');
   });
 }

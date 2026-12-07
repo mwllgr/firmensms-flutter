@@ -21,10 +21,12 @@ class RecipientsField extends StatefulWidget {
 
 class _RecipientsFieldState extends State<RecipientsField> {
   final _controller = TextEditingController();
+  final _focusNode = FocusNode();
 
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -62,6 +64,8 @@ class _RecipientsFieldState extends State<RecipientsField> {
     return FormBuilderField<List<String>>(
       name: widget.name,
       initialValue: widget.initialValue,
+      focusNode: _focusNode,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (value) {
         final merged = _merged(value);
         return merged.isEmpty ? 'Feld darf nicht leer sein' : null;
@@ -74,6 +78,7 @@ class _RecipientsFieldState extends State<RecipientsField> {
           children: [
             TextField(
               controller: _controller,
+              focusNode: _focusNode,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.done,
               onChanged: (_) => field.didChange(field.value ?? const []),

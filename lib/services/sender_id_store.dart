@@ -6,9 +6,25 @@ class SenderIdStore {
 
   static const String _savedKey = 'sender_ids_saved';
   static const String _historyKey = 'sender_ids';
+  static const String _defaultKey = 'sender_id_default';
   static const int maxHistoryEntries = 30;
+  static const String firmensmsDefault = 'firmensms1';
 
   final SharedPreferencesAsync _preferences;
+
+  Future<String?> loadDefault() async {
+    final value = await _preferences.getString(_defaultKey);
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> setDefault(String? senderId) async {
+    final value = senderId?.trim() ?? '';
+    if (value.isEmpty) {
+      await _preferences.remove(_defaultKey);
+    } else {
+      await _preferences.setString(_defaultKey, value);
+    }
+  }
 
   Future<List<String>> loadSaved() => _load(_savedKey);
 

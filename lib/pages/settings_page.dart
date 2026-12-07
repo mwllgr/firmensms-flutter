@@ -1,20 +1,96 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/credentials_store.dart';
+import '../services/sender_id_store.dart';
 import '../widgets/text_prompt_dialog.dart';
 import 'onboarding_page.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, this.store = const CredentialsStore()});
+  const SettingsPage({
+    super.key,
+    this.store = const CredentialsStore(),
+    this.senderIds,
+  });
 
   final CredentialsStore store;
+  final SenderIdStore? senderIds;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  late final SenderIdStore _senderIds = widget.senderIds ?? SenderIdStore();
   late Future<String?> _username = widget.store.readUsername();
+  late Future<String?> _defaultSenderId = _senderIds.loadDefault();
+
+  Future<void> _chooseDefaultSenderId(String? current) async {
+    final choice = await showDialog<_DefaultSenderChoice>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Standard-Absenderkennung'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.of(context).pop(_DefaultSenderChoice.firmensms),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.verified_outlined),
+              title: Text(SenderIdStore.firmensmsDefault),
+              subtitle: Text('FirmenSMS-Standardabsender'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.of(context).pop(_DefaultSenderChoice.custom),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.edit_outlined),
+              title: Text('Eigene Absenderkennung'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () =>
+                Navigator.of(context).pop(_DefaultSenderChoice.none),
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.clear),
+              title: Text('Keine'),
+              subtitle: Text('Feld bleibt beim Start leer'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) {
+      return;
+    }
+    String? senderId;
+    switch (choice) {
+      case _DefaultSenderChoice.firmensms:
+        senderId = SenderIdStore.firmensmsDefault;
+      case _DefaultSenderChoice.none:
+        senderId = null;
+      case _DefaultSenderChoice.custom:
+        final entered = await showTextPromptDialog(
+          context,
+          title: 'Standard-Absenderkennung',
+          hintText: 'Absenderkennung eingeben',
+          initialValue: current ?? '',
+          maxLength: 17,
+        );
+        if (entered == null) {
+          return;
+        }
+        senderId = entered;
+    }
+    await _senderIds.setDefault(senderId);
+    if (mounted) {
+      setState(() {
+        _defaultSenderId = _senderIds.loadDefault();
+      });
+    }
+  }
 
   Future<void> _askForUsername(String current) async {
     final username = await showTextPromptDialog(
@@ -76,6 +152,18 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: const Text('(verborgen)'),
                   onTap: _askForPassword,
                 ),
+                const _SectionTitle('Absender'),
+                FutureBuilder<String?>(
+                  future: _defaultSenderId,
+                  builder: (context, snapshot) => ListTile(
+                    leading: const Icon(Icons.badge_outlined),
+                    title: const Text('Standard-Absenderkennung'),
+                    subtitle: Text(
+                      snapshot.data ?? '(keine, Feld bleibt leer)',
+                    ),
+                    onTap: () => _chooseDefaultSenderId(snapshot.data),
+                  ),
+                ),
                 const _SectionTitle('Hilfe'),
                 ListTile(
                   leading: const Icon(Icons.school_outlined),
@@ -118,3 +206,5 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
+
+enum _DefaultSenderChoice { firmensms, custom, none }

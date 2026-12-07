@@ -67,6 +67,18 @@ void main() {
       },
     );
 
+    test('stores, trims and clears the default sender id', () async {
+      final store = SenderIdStore(preferences: preferences);
+
+      expect(await store.loadDefault(), isNull);
+
+      await store.setDefault(' firmensms1 ');
+      expect(await store.loadDefault(), 'firmensms1');
+
+      await store.setDefault(null);
+      expect(await store.loadDefault(), isNull);
+    });
+
     test('saved entries are sorted, unique and removable', () async {
       final store = SenderIdStore(preferences: preferences);
 
